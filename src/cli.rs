@@ -50,6 +50,10 @@ pub enum Commands {
     Balance {
         #[arg(short, long)]
         name: String,
+        /// Network for EVM chains: ethereum, polygon, arbitrum, optimism, base, bsc, avalanche
+        #[arg(long, default_value = "ethereum")]
+        network: String,
+        /// Custom RPC URL (overrides --network)
         #[arg(long)]
         rpc: Option<String>,
     },

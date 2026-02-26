@@ -25,8 +25,30 @@ fn prompt_password_confirm() -> Result<String> {
     Ok(p1)
 }
 
+/// Get PublicNode RPC URL for a given network name
+fn get_rpc_url(chain: Chain, network: &str) -> Result<String> {
+    match chain {
+        Chain::Ethereum => match network.to_lowercase().as_str() {
+            "ethereum" | "eth" => Ok("https://ethereum-rpc.publicnode.com".into()),
+            "polygon" | "matic" => Ok("https://polygon-bor-rpc.publicnode.com".into()),
+            "arbitrum" | "arb" => Ok("https://arbitrum-one-rpc.publicnode.com".into()),
+            "optimism" | "op" => Ok("https://optimism-rpc.publicnode.com".into()),
+            "base" => Ok("https://base-rpc.publicnode.com".into()),
+            "bsc" | "bnb" => Ok("https://bsc-rpc.publicnode.com".into()),
+            "avalanche" | "avax" => Ok("https://avalanche-c-chain-rpc.publicnode.com".into()),
+            other => Err(WalletError::Other(format!(
+                "Unknown EVM network '{}'. Supported: ethereum, polygon, arbitrum, optimism, base, bsc, avalanche",
+                other
+            ))),
+        },
+        Chain::Solana => Ok("https://solana-rpc.publicnode.com".into()),
+        Chain::Bitcoin => Ok("https://blockstream.info/api".into()),
+    }
+}
+
 async fn run(cli: Cli) -> Result<()> {
     let vault = Vault::new()?;
+    println!("Vault: {}", vault.path().display());
 
     match cli.command {
         Commands::Create { chain, name } => {
@@ -178,7 +200,7 @@ async fn run(cli: Cli) -> Result<()> {
             println!("Wallet '{}' deleted.", name);
         }
 
-        Commands::Balance { name, rpc } => {
+        Commands::Balance { name, network, rpc } => {
             let password = prompt_password("Enter vault password: ")?;
             let store = vault.load(&password)?;
 
@@ -186,11 +208,12 @@ async fn run(cli: Cli) -> Result<()> {
                 .find_by_name(&name)
                 .ok_or_else(|| WalletError::WalletNotFound(name.clone()))?;
 
-            let rpc_url = rpc.unwrap_or_else(|| match entry.chain {
-                Chain::Ethereum => "https://eth.llamarpc.com".to_string(),
-                Chain::Solana => "https://api.mainnet-beta.solana.com".to_string(),
-                Chain::Bitcoin => "https://blockstream.info/api".to_string(),
-            });
+            let rpc_url = match rpc {
+                Some(url) => url,
+                None => get_rpc_url(entry.chain, &network)?,
+            };
+
+            println!("Network: {} ({})", network, rpc_url);
 
             let balance = match entry.chain {
                 Chain::Ethereum => {

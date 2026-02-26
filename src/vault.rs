@@ -15,13 +15,10 @@ impl Vault {
             .ok_or_else(|| WalletError::Other("Cannot determine home directory".into()))?
             .join(".wallet-manager");
         fs::create_dir_all(&dir)?;
+        Self::set_dir_permissions(&dir)?;
         Ok(Self {
             path: dir.join("vault.age"),
         })
-    }
-
-    pub fn with_path(path: PathBuf) -> Self {
-        Self { path }
     }
 
     pub fn exists(&self) -> bool {
@@ -52,6 +49,7 @@ impl Vault {
         let tmp_path = self.path.with_extension("age.tmp");
         fs::write(&tmp_path, &encrypted)?;
         fs::rename(&tmp_path, &self.path)?;
+        Self::set_file_permissions(&self.path)?;
         Ok(())
     }
 
@@ -62,6 +60,33 @@ impl Vault {
         let timestamp = chrono::Utc::now().format("%Y%m%d_%H%M%S");
         let backup_path = self.path.with_extension(format!("{}.age.bak", timestamp));
         fs::copy(&self.path, &backup_path)?;
+        Self::set_file_permissions(&backup_path)?;
         Ok(backup_path)
+    }
+
+    /// Set directory permissions to owner-only on Unix (700)
+    #[cfg(unix)]
+    fn set_dir_permissions(path: &PathBuf) -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o700))?;
+        Ok(())
+    }
+
+    #[cfg(not(unix))]
+    fn set_dir_permissions(_path: &PathBuf) -> Result<()> {
+        Ok(())
+    }
+
+    /// Set file permissions to owner-only on Unix (600)
+    #[cfg(unix)]
+    fn set_file_permissions(path: &PathBuf) -> Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+        Ok(())
+    }
+
+    #[cfg(not(unix))]
+    fn set_file_permissions(_path: &PathBuf) -> Result<()> {
+        Ok(())
     }
 }
