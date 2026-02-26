@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 age = "0.11.2"
+base64 = "0.22"
 alloy = { version = "1.7.3", features = ["signers", "signer-local", "signer-mnemonic", "signer-keystore", "provider-http", "network", "rpc-types", "transports"] }
 bip39 = { version = "2.2", features = ["rand"] }
 bitcoin = { version = "0.32", features = ["rand-std"] }
