@@ -1,0 +1,5 @@
+/target
+*.age
+*.age.bak
+*.age.tmp
+.wallet-manager/
